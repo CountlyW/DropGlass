@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "vaultodds",
+  "version": "1.0.0",
+  "name": "Vault Odds",
+  "description": "Shows the drop chances of the vault you are looking at.",
+  "environment": "client",
+  "entrypoints": { "client": ["vaultodds.VaultOdds"] },
+  "depends": { "minecraft": "~26.3", "fabricloader": ">=0.19.5", "fabric-api": "*", "java": ">=25" }
+}
