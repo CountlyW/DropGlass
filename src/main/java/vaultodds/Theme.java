@@ -12,17 +12,17 @@ record Theme(int back, int accent, int extra, String motif) {
         // mob:background:border:decoration colour:decoration
         String list = """
             creeper:101410:3FBF3F:000000:spots iron_golem:E4E4E0:8F9092:D83030:vines
-            copper_golem:7A3E28:E8875A:4FB89A:spots snow_golem:F2FAFF:8FC8E8:E8831C:stars
-            zombie:14301C:4C8A3C:2FB5B5:spots husk:3A2E18:C2A568:7A6434:stripes
+            copper_golem:7A3E28:E8875A:4FB89A:spots snow_golem:F2FAFF:8FC8E8:E8831C:snow
+            zombie:14301C:4C8A3C:2FB5B5:spots husk:3A2E18:C2A568:7A6434:sand
             drowned:0C2A30:3FA89A:9FE8E0:bubbles zombie_villager:1C2A14:6FA04C:8A6A4A:spots
-            skeleton:2A2A2C:C8C8C8:F0F0E8:bones stray:1E2C32:9FBFC8:E8F8FF:bones
-            bogged:222A18:8A9A58:D05050:vines parched:332A1C:CDB98A:F0E4C0:bones
+            skeleton:2A2A2C:C8C8C8:F0F0E8:bones stray:1E2C32:9FBFC8:E8F8FF:snow
+            bogged:222A18:8A9A58:D05050:vines parched:332A1C:CDB98A:F0E4C0:sand
             wither_skeleton:0C0C0C:4A4A4A:8A8A8A:bones wither:0A0A0E:3A3A48:7088D8:bones
             spider:181210:5A4438:D82020:web cave_spider:08222A:1C7080:D82020:web
             enderman:0A0610:B050F0:E8A8FF:stars endermite:180C22:7A48A8:C890F0:stars
             ender_dragon:08060C:A040E0:E080FF:stars shulker:2A1A30:976A97:F4F0B0:spots
-            phantom:141A38:5468A8:80FF40:stars blaze:2E1600:F0A810:FFE040:flames
-            ghast:E8E8E8:9A9A9A:D84040:drip happy_ghast:F0F0F4:7AB8E0:FFB0C8:stars
+            phantom:141A38:5468A8:80FF40:feathers blaze:2E1600:F0A810:FFE040:flames
+            ghast:E8E8E8:9A9A9A:D84040:drip happy_ghast:F0F0F4:7AB8E0:FFB0C8:hearts
             magma_cube:1E0A04:D8501C:FFD030:flames strider:30100E:B8403C:5A4A50:flames
             piglin:1C1418:F5C842:E8A0A0:spots zombified_piglin:2A1E18:E89090:6FA04C:spots
             hoglin:2E1A14:C87860:E8D8A0:stripes zoglin:30181C:D88890:6FA04C:stripes
@@ -31,29 +31,31 @@ record Theme(int back, int accent, int extra, String motif) {
             squid:0C1A30:3A5A88:101828:bubbles glow_squid:06242A:20C8B0:B0FFF0:stars
             cod:2A2418:C0A068:E8D8B0:bubbles salmon:2A1414:B84840:587860:bubbles
             tropical_fish:2A1C08:F08020:FFFFFF:bubbles pufferfish:2A2604:E8C020:58B0D8:bubbles
-            dolphin:142634:90B0C8:E8F4FF:bubbles turtle:122410:4CAF50:C8E0A0:bubbles
-            axolotl:3A1C28:F8A8C8:E06090:bubbles frog:241C08:D08038:80C050:spots
+            dolphin:142634:90B0C8:E8F4FF:bubbles turtle:122410:4CAF50:C8E0A0:shell
+            axolotl:3A1C28:F8A8C8:E06090:hearts frog:241C08:D08038:80C050:spots
             tadpole:201810:806040:A08868:bubbles nautilus:2A1C18:D0A890:F0E0D0:bubbles
-            cow:24180E:6A4A30:F0F0F0:spots mooshroom:30080A:C02020:F0F0F0:spots
-            pig:3A2024:F0A0A8:C86878:spots sheep:E8E4DC:B8B0A0:FFFFFF:wool
-            chicken:F4F4EC:D0D0C8:D83028:spots rabbit:2C2014:B89868:F0E8D8:spots
-            goat:D8D0C0:8A8070:B8A888:stripes horse:2A1808:A06830:E0C090:stripes
-            donkey:241E18:8A7868:C8B8A8:stripes mule:221408:7A4E30:C0A080:stripes
+            cow:24180E:6A4A30:F0F0F0:grass mooshroom:30080A:C02020:F0F0F0:spots
+            pig:3A2024:F0A0A8:C86878:grass sheep:E8E4DC:B8B0A0:FFFFFF:wool
+            chicken:F4F4EC:D0D0C8:D83028:feathers rabbit:2C2014:B89868:F0E8D8:paws
+            goat:D8D0C0:8A8070:B8A888:stripes horse:2A1808:A06830:E0C090:grass
+            donkey:241E18:8A7868:C8B8A8:grass mule:221408:7A4E30:C0A080:grass
             skeleton_horse:282C28:B8C0B0:F0F0E8:bones zombie_horse:14281A:4E8A58:90C890:spots
-            camel:30220C:D8A850:8A5A28:stripes camel_husk:2C2414:A89060:6A5A38:stripes
+            camel:30220C:D8A850:8A5A28:sand camel_husk:2C2414:A89060:6A5A38:sand
             llama:2C2418:D8C8A0:B04030:stripes trader_llama:14243A:4068A8:D0B040:stripes
-            cat:1E1A16:C89850:80D860:spots ocelot:2C2008:E0B040:4A3018:spots
-            wolf:D8D8D8:8A8A8A:B83030:spots fox:30140A:E87828:F8F0E8:spots
-            panda:ECECEC:202020:4CA840:vines polar_bear:EEF4F8:A8C0D0:FFFFFF:stars
-            bee:241C04:F0C020:181008:stripes parrot:200808:E02818:2870E0:spots
+            cat:1E1A16:C89850:80D860:paws ocelot:2C2008:E0B040:4A3018:paws
+            wolf:D8D8D8:8A8A8A:B83030:paws fox:30140A:E87828:F8F0E8:paws
+            panda:ECECEC:202020:4CA840:vines polar_bear:EEF4F8:A8C0D0:FFFFFF:snow
+            bee:241C04:F0C020:181008:honey parrot:200808:E02818:2870E0:feathers
             bat:141008:5A4830:8A7050:stars armadillo:2C1C18:B87868:E0B0A0:stripes
-            sniffer:2A0C08:B83828:58A050:vines allay:102A40:60D0F8:D0F8FF:stars
+            sniffer:2A0C08:B83828:58A050:vines allay:102A40:60D0F8:D0F8FF:hearts
             villager:2A1C12:A07050:30B050:vines wandering_trader:10203A:3858A8:D83030:stripes
             pillager:1A1E20:6A7478:A04030:stripes vindicator:1C2022:586868:A8B0B0:stripes
             evoker:14141A:4A4A58:D8B040:stars ravager:201C1A:6A625C:C8B890:stripes
             vex:1C2834:90B0C8:E8F0FF:stars silverfish:222426:8A9094:C0C8CC:spots
             warden:04161C:108A90:30F0E0:stars breeze:1A2038:9AB0F0:E0E8FF:drip
             creaking:181412:6A5A50:FF8820:vines sulfur_cube:2A2804:D8D030:FFF880:drip
+            zombie_nautilus:14241C:5A8A6A:E8A0A0:bubbles illusioner:101C30:3A5A98:C8D0F0:stars
+            giant:14301C:4C8A3C:2FB5B5:spots
             """;
         for (String entry : list.trim().split("\\s+")) {
             String[] p = entry.split(":");
@@ -158,6 +160,73 @@ record Theme(int back, int accent, int extra, String motif) {
                 for (int x = -2; x < w - 3; x += 6) {
                     box(g, x, -4, 6, 5, extra);
                     box(g, x, h - 1, 6, 5, extra);
+                }
+            }
+            case "shell" -> {
+                for (int x = 2; x < w - 9; x += 11) {
+                    box(g, x + 2, -4, 5, 1, extra);
+                    box(g, x + 1, -3, 7, 1, accent);
+                    box(g, x, -2, 9, 2, accent);
+                    box(g, x + 3, -3, 3, 2, extra);
+                }
+                for (int x = 0; x < w; x += 6) box(g, x, h + 1 + (x / 6) % 2, 6, 2, 0x58B8E0);
+            }
+            case "feathers" -> {
+                for (int i = 0; i < 6; i++) {
+                    int fall = (int) ((System.nanoTime() / 90_000_000 + i * 17) % (h + 1));
+                    int x = (i % 2 == 0 ? -9 : w + 4) + (fall / 6) % 3;
+                    for (int k = 0; k < 4; k++) box(g, x + k, fall - k, 2, 2, extra);
+                }
+            }
+            case "paws" -> {
+                for (int i = 0; i < 4; i++) {
+                    int x = i % 2 == 0 ? -10 : w + 4, y = i * h / 4 + 4;
+                    box(g, x + 1, y + 3, 4, 3, extra);
+                    for (int toe = 0; toe < 3; toe++) box(g, x + toe * 2, y + (toe == 1 ? 0 : 1), 2, 2, extra);
+                }
+            }
+            case "grass" -> {
+                for (int x = 0; x < w; x += 3) {
+                    int tall = 2 + (x * 7) % 5;
+                    box(g, x, h + 7 - tall, 2, tall, 0x5CA838);
+                }
+                box(g, 0, h + 7, w, 2, 0x8A5A34);
+                flower(g, 8, h + 2);
+                flower(g, w - 9, h + 2);
+            }
+            case "honey" -> {
+                for (int x = 0; x < w - 6; x += 8) {
+                    box(g, x + 1, -5, 4, 1, accent);
+                    box(g, x, -4, 6, 3, accent);
+                    box(g, x + 2, -3, 2, 1, extra);
+                    box(g, x + 2, h, 2, 2 + (x * 3) % 6, accent);
+                }
+            }
+            case "snow" -> {
+                for (int i = 0; i < 10; i++) {
+                    int fall = (int) ((System.nanoTime() / 100_000_000 + i * 11) % (h + 1));
+                    box(g, i % 2 == 0 ? -4 - i % 3 * 3 : w + 2 + i % 3 * 3, fall, 2, 2, 0xFFFFFF);
+                }
+                for (int x = 0; x < w; x += 7) box(g, x, -3, 7, 2 + x % 2, 0xF4FAFF);
+            }
+            case "hearts" -> {
+                for (int i = 0; i < 4; i++) {
+                    int rise = (int) ((System.nanoTime() / 110_000_000 + i * 19) % (h + 1));
+                    int x = i % 2 == 0 ? -10 : w + 4, y = h - rise;
+                    box(g, x, y, 3, 3, extra);
+                    box(g, x + 4, y, 3, 3, extra);
+                    box(g, x + 1, y + 2, 5, 2, extra);
+                    box(g, x + 3, y + 4, 1, 2, extra);
+                }
+            }
+            case "sand" -> {
+                for (int x = 0; x < w; x += 4) {
+                    int tall = 2 + (x / 4) % 3;
+                    box(g, x, h + 5 - tall, 4, tall, accent);
+                }
+                for (int i = 0; i < 8; i++) {
+                    int drift = (int) ((System.nanoTime() / 40_000_000 + i * 29) % (w + 1));
+                    box(g, drift, -3 - i % 3 * 2, 2, 1, extra);
                 }
             }
             default -> {
