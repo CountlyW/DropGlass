@@ -1,6 +1,10 @@
 package vaultodds;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.minecraft.client.KeyMapping;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -10,7 +14,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.VaultBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -28,18 +31,11 @@ public class VaultOdds implements ClientModInitializer {
 
     private static final int CELL = 28, CELL_HEIGHT = 32, PER_ROW = 9, HEADER = 18;
     private static final float OPEN_SECONDS = 0.3f, CLOSE_SECONDS = 0.18f;
-    private record Theme(int back, int border, int title, int slot, int number) {}
-    private static final Theme VAULT = new Theme(0xB02A1606, 0xC0F2A33A, 0xFFFFB84D, 0x50C87533, 0xFFFFE0A0);
-    private static final Theme OMINOUS = new Theme(0xB0071C24, 0xC05FD7E8, 0xFF8AF0FF, 0x503A8FA0, 0xFFD0FAFF);
-    private static final Theme PIGLIN = new Theme(0xC01C1418, 0xE0F5C842, 0xFFFFD84A, 0x60B8860B, 0xFFFFE45C);
-    private static final Theme NETHER = new Theme(0xB0260808, 0xC0C8402C, 0xFFFF7A55, 0x508B2A1C, 0xFFFFC0A0);
-    private static final Theme END = new Theme(0xB0140A22, 0xC0C28CFF, 0xFFE0C0FF, 0x506A3FA0, 0xFFF5F5B8);
-    private static final Theme WATER = new Theme(0xB0061A30, 0xC04AA8E0, 0xFF9CDCFF, 0x50276A9C, 0xFFD6F2FF);
-    private static final Theme NATURE = new Theme(0xB00E1C0A, 0xC07CB342, 0xFFB5E86C, 0x50557A2E, 0xFFFFFF9A);
-
     private final Map<String, List<Row>> cache = new HashMap<>();
     private List<Row> shown = List.of();   // these are remembered so the panel can finish closing
-    private Theme theme = VAULT;
+    private Theme theme = Theme.of("vault");
+    private ItemStack icon = ItemStack.EMPTY;
+    private KeyMapping showKey, menuKey;
     private String title = "";
     private Vec3 anchor;
     private float progress;    // 0 = hidden, 1 = fully open
@@ -47,6 +43,20 @@ public class VaultOdds implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        Config.load();
+        showKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("Vault Odds: show panel",
+                InputConstants.Type.KEYBOARD, InputConstants.KEY_V, KeyMapping.Category.MISC));
+        menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("Vault Odds: settings",
+                InputConstants.Type.KEYBOARD, InputConstants.KEY_N, KeyMapping.Category.MISC));
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (showKey.consumeClick()) {
+                if (Config.activation == 0) {
+                    Config.enabled = !Config.enabled;
+                    Config.save();
+                }
+            }
+            while (menuKey.consumeClick()) client.gui.setScreen(new SettingsScreen());
+        });
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("vaultodds", "panel"), this::render);
     }
 
@@ -62,7 +72,9 @@ public class VaultOdds implements ClientModInitializer {
 
         float partial = delta.getGameTimeDeltaPartialTick(false);
         boolean looking = false;
-        if (mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
+        boolean active = Config.activation == 0 ? Config.enabled : showKey.isDown();
+        if (active && Config.show != 1
+                && mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
             BlockState state = mc.level.getBlockState(hit.getBlockPos());
             boolean vault = state.is(Blocks.VAULT);
             String path = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
@@ -74,12 +86,13 @@ public class VaultOdds implements ClientModInitializer {
             if (!rows.isEmpty()) {
                 looking = true;
                 shown = rows;
-                theme = vault ? (ominous ? OMINOUS : VAULT) : themeFor(mc, path);
+                theme = Theme.of(vault ? (ominous ? "ominous_vault" : "vault") : path);
+                icon = new ItemStack(state.getBlock().asItem());
                 title = ominous ? "Ominous Vault" : state.getBlock().getName().getString();
                 anchor = new Vec3(hit.getBlockPos().getX() + 0.5, hit.getBlockPos().getY() + 1.2,
                         hit.getBlockPos().getZ() + 0.5);
             }
-        } else if (mc.hitResult instanceof EntityHitResult hit) {
+        } else if (active && Config.show != 2 && mc.hitResult instanceof EntityHitResult hit) {
             Entity entity = hit.getEntity();
             String path = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath();
             boolean barter = path.equals("piglin");
@@ -87,7 +100,8 @@ public class VaultOdds implements ClientModInitializer {
             if (!rows.isEmpty()) {
                 looking = true;
                 shown = rows;
-                theme = themeFor(mc, path);
+                theme = Theme.of(path);
+                icon = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:" + path + "_spawn_egg")));
                 title = barter ? "Piglin bartering" : entity.getType().getDescription().getString();
                 anchor = entity.getPosition(partial).add(0, entity.getBbHeight() + 0.3, 0);
             }
@@ -95,6 +109,7 @@ public class VaultOdds implements ClientModInitializer {
         progress = looking
                 ? Math.min(1, progress + seconds / OPEN_SECONDS)
                 : Math.max(0, progress - seconds / CLOSE_SECONDS);
+        if (!Config.animations) progress = looking ? 1 : 0;
         if (progress <= 0 || anchor == null || !mc.options.getCameraType().isFirstPerson()) return;
 
         // Where is the point above the vault on the screen?
@@ -117,26 +132,29 @@ public class VaultOdds implements ClientModInitializer {
 
         // Smaller when further away, and never too big for the screen.
         float size = (float) Math.max(0.55, Math.min(1, 3 / depth));
-        size = Math.min(size, Math.min((g.guiWidth() - 8f) / width, g.guiHeight() * 0.42f / height));
+        size *= new float[]{0.75f, 1, 1.25f}[Config.size];
+        size = Math.min(size, Math.min((g.guiWidth() - 24f) / width, g.guiHeight() * 0.55f / height));
         float t = progress - 1;
-        float pop = looking ? 1 + 2.7f * t * t * t + 1.7f * t * t : progress * progress;
+        float pop = !Config.animations ? 1 : looking ? 1 + 2.7f * t * t * t + 1.7f * t * t : progress * progress;
 
         // Keep it on screen, then bob gently like a dropped item.
         screenX = Math.max(width * size / 2 + 4, Math.min(g.guiWidth() - width * size / 2 - 4, screenX));
-        screenY = Math.max(height * size + 4, Math.min(g.guiHeight() - 4, screenY));
-        screenY += (float) Math.sin(now / 350_000_000.0) * 1.5f;
+        screenY = Math.max((height + 24) * size + 4, Math.min(g.guiHeight() - 4, screenY));
+        if (Config.animations) screenY += (float) Math.sin(now / 350_000_000.0) * 1.5f;
 
         g.pose().pushMatrix();
         g.pose().translate(screenX, screenY);
         g.pose().scale(size * pop, size * pop);
-        g.pose().translate(-width / 2f, -height - 6);   // grow up out of the vault
+        g.pose().translate(-width / 2f, -height - 16);   // grow up out of the vault
         draw(g, mc.font, rows, width, height);
         g.pose().popMatrix();
     }
 
     private void draw(GuiGraphicsExtractor g, Font font, List<Row> rows, int width, int height) {
-        int back = theme.back();
-        int accent = theme.border();
+        int back = new int[]{0x80, 0xC0, 0xF8}[Config.back] << 24 | theme.back();
+        int accent = 0xF0000000 | theme.accent();
+        boolean light = theme.light();
+        int ink = light ? 0xFF202020 : 0xFFFFFFFF;
 
         // Item-tooltip shape: clipped corners with a coloured inner border
         g.fill(1, 0, width - 1, height, back);
@@ -146,13 +164,8 @@ public class VaultOdds implements ClientModInitializer {
         g.fill(1, height - 2, width - 1, height - 1, accent);
         g.fill(1, 2, 2, height - 2, accent);
         g.fill(width - 2, 2, width - 1, height - 2, accent);
-        // Pixel arrow pointing down at the vault
-        for (int i = 0; i < 4; i++) {
-            g.fill(width / 2 - 4 + i, height + i, width / 2 + 4 - i, height + i + 1, accent);
-        }
-
         String heading = font.plainSubstrByWidth(title, width - 8);
-        g.text(font, heading, (width - font.width(heading)) / 2, 6, theme.title(), true);
+        g.text(font, heading, (width - font.width(heading)) / 2, 6, ink, !light);
 
         for (int i = 0; i < rows.size(); i++) {
             Row row = rows.get(i);
@@ -160,24 +173,23 @@ public class VaultOdds implements ClientModInitializer {
             int x = (width - inRow * CELL) / 2 + (i % PER_ROW) * CELL;   // centre short rows
             int y = HEADER + (i / PER_ROW) * CELL_HEIGHT;
 
-            g.fill(x + 4, y, x + 24, y + 20, theme.slot());
+            g.fill(x + 4, y, x + 24, y + 20, 0x60000000 | theme.accent());
             g.fill(x + 5, y + 1, x + 23, y + 19, 0x60000000);
             g.item(new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(row.item()))), x + 6, y + 2);
 
             String percent = row.chance() < 0.1
                     ? String.format("%.1f%%", row.chance() * 100)
                     : String.format("%.0f%%", row.chance() * 100);
-            g.text(font, percent, x + (CELL - font.width(percent)) / 2, y + 22, theme.number(), true);
+            g.text(font, percent, x + (CELL - font.width(percent)) / 2, y + 22, ink, !light);
         }
-    }
 
-    private static Theme themeFor(Minecraft mc, String path) {
-        if (path.contains("piglin") || path.contains("gold") || path.equals("gilded_blackstone")) return PIGLIN;
-        if (path.contains("guardian") || path.contains("squid") || path.contains("drowned")
-                || path.equals("cod") || path.equals("salmon") || path.contains("fish")) return WATER;
-        if (mc.level.dimension() == Level.NETHER) return NETHER;
-        if (mc.level.dimension() == Level.END) return END;
-        return NATURE;
+        if (Config.decorations) theme.decorate(g, width, height);
+        if (Config.egg && !icon.isEmpty()) {
+            int x = width / 2 - 11, y = height - 8;
+            g.fill(x, y, x + 22, y + 22, accent);
+            g.fill(x + 2, y + 2, x + 20, y + 20, 0xFF000000 | theme.back());
+            g.item(icon, x + 3, y + 3);
+        }
     }
 
     /** Empty means: show no panel. Blocks only get one when something is actually down to chance. */
