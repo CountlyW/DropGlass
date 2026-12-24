@@ -13,6 +13,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.VaultBlock;
@@ -27,9 +28,10 @@ import java.util.List;
 import java.util.Map;
 
 public class VaultOdds implements ClientModInitializer {
-    private record Row(String item, double chance) {}
+    /** action is "Buys" or "Sells" for villager trades, otherwise null. */
+    private record Row(String item, double chance, String action) {}
 
-    private static final int PER_ROW = 9, HEADER = 22;
+    private static final int HEADER = 22;
     private static final float OPEN_SECONDS = 0.3f, CLOSE_SECONDS = 0.18f;
     private final Map<String, List<Row>> cache = new HashMap<>();
     private List<Row> shown = List.of();   // these are remembered so the panel can finish closing
@@ -37,6 +39,7 @@ public class VaultOdds implements ClientModInitializer {
     private ItemStack icon = ItemStack.EMPTY;
     private KeyMapping showKey, menuKey;
     private long openedAt;
+    private String mob = "vault";   // picks the corner items
     private String title = "";
     private Vec3 anchor;
     private float progress;    // 0 = hidden, 1 = fully open
@@ -46,10 +49,10 @@ public class VaultOdds implements ClientModInitializer {
     public void onInitializeClient() {
         Config.load();
         KeyMapping.Category category = KeyMapping.Category.register(
-                Identifier.fromNamespaceAndPath("vaultodds", "main"));
-        showKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vaultodds.show",
+                Identifier.fromNamespaceAndPath("dropglass", "main"));
+        showKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dropglass.show",
                 InputConstants.Type.KEYBOARD, InputConstants.KEY_V, category));
-        menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vaultodds.settings",
+        menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dropglass.settings",
                 InputConstants.Type.KEYBOARD, InputConstants.KEY_N, category));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (showKey.consumeClick()) {
@@ -58,9 +61,9 @@ public class VaultOdds implements ClientModInitializer {
                     Config.save();
                 }
             }
-            while (menuKey.consumeClick()) client.gui.setScreen(new SettingsScreen(showKey, menuKey));
+            while (menuKey.consumeClick()) client.gui.setScreen(new SettingsScreen());
         });
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("vaultodds", "panel"), this::render);
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("dropglass", "panel"), this::render);
     }
 
     private void render(GuiGraphicsExtractor g, DeltaTracker delta) {
@@ -91,9 +94,25 @@ public class VaultOdds implements ClientModInitializer {
                 shown = rows;
                 theme = Theme.of(vault ? (ominous ? "ominous_vault" : "vault") : path);
                 icon = new ItemStack(state.getBlock().asItem());
+                mob = vault ? (ominous ? "ominous_vault" : "vault") : path;
                 title = ominous ? "Ominous Vault" : state.getBlock().getName().getString();
                 anchor = new Vec3(hit.getBlockPos().getX() + 0.5, hit.getBlockPos().getY() + 1.2,
                         hit.getBlockPos().getZ() + 0.5);
+            }
+        } else if (active && Config.show != 2 && mc.hitResult instanceof EntityHitResult hit
+                && hit.getEntity() instanceof Villager villager) {
+            var data = villager.getVillagerData();
+            String job = BuiltInRegistries.VILLAGER_PROFESSION.getKey(data.profession().value()).getPath();
+            String type = BuiltInRegistries.VILLAGER_TYPE.getKey(data.type().value()).getPath();
+            List<Row> rows = trades(job, type);
+            if (!rows.isEmpty()) {
+                looking = true;
+                shown = rows;
+                mob = job;
+                theme = Theme.of(job);
+                icon = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:villager_spawn_egg")));
+                title = "Novice " + capital(job) + " (" + capital(type) + ")";
+                anchor = villager.getPosition(partial).add(0, villager.getBbHeight() + 0.3, 0);
             }
         } else if (active && Config.show != 2 && mc.hitResult instanceof EntityHitResult hit) {
             Entity entity = hit.getEntity();
@@ -103,6 +122,7 @@ public class VaultOdds implements ClientModInitializer {
             if (!rows.isEmpty()) {
                 looking = true;
                 shown = rows;
+                mob = path;
                 theme = Theme.of(path);
                 icon = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:" + path + "_spawn_egg")));
                 title = barter ? "Piglin bartering" : entity.getType().getDescription().getString();
@@ -129,12 +149,14 @@ public class VaultOdds implements ClientModInitializer {
         float screenY = (float) (g.guiHeight() / 2.0 - offset.dot(up) / depth * focal);
 
         List<Row> rows = shown;
-        // A few drops get wide cells with names; long lists get a compact grid.
-        boolean named = rows.size() <= 3;
-        int cell = named ? 64 : 30, cellHeight = named ? 42 : 32;
-        int columns = Math.min(PER_ROW, rows.size());
-        int lines = Math.max(1, (rows.size() + PER_ROW - 1) / PER_ROW);
-        int width = Math.max(Math.max(128, columns * cell + 10), mc.font.width(title) + 24);
+        // Trades and short lists get wide cells with names; long lists get a compact grid.
+        boolean trading = rows.get(0).action() != null;
+        boolean named = trading || rows.size() <= 3;
+        int cell = named ? 72 : 30, cellHeight = trading ? 54 : named ? 44 : 32;
+        int perRow = trading ? 4 : 9;
+        int columns = Math.min(perRow, rows.size());
+        int lines = (rows.size() + perRow - 1) / perRow;
+        int width = Math.max(Math.max(128, columns * cell + 10), mc.font.width(style(title)) + 24);
         int height = HEADER + lines * cellHeight + 2;
         int below = Config.egg && !icon.isEmpty() ? 36 : 14;   // room under the panel
 
@@ -154,13 +176,13 @@ public class VaultOdds implements ClientModInitializer {
         g.pose().translate(screenX, screenY);
         g.pose().scale(size * pop, size * pop);
         g.pose().translate(-width / 2f, -height - below);   // grow up out of the vault
-        draw(g, mc.font, rows, width, height, cell, cellHeight, named, now);
+        draw(g, mc.font, rows, width, height, cell, cellHeight, perRow, named, now);
         g.pose().popMatrix();
     }
 
     private void draw(GuiGraphicsExtractor g, Font font, List<Row> rows, int width, int height,
-                      int cell, int cellHeight, boolean named, long now) {
-        int alpha = new int[]{0x80, 0xC0, 0xF8}[Config.back] << 24;
+                      int cell, int cellHeight, int perRow, boolean named, long now) {
+        int alpha = 0xC0000000;
         int accent = 0xF0000000 | theme.accent();
         int glow = 0x50000000 | theme.accent();
         boolean light = theme.light();
@@ -182,16 +204,16 @@ public class VaultOdds implements ClientModInitializer {
             g.fill(x, 3, x + 3, 6, accent);
             g.fill(x, height - 6, x + 3, height - 3, accent);
         }
-        g.text(font, title, (width - font.width(title)) / 2, 7, ink, !light);
+        centred(g, font, title, width / 2, 7, width - 8, ink, !light);
 
         for (int i = 0; i < rows.size(); i++) {
             float age = open - 0.08f - i * 0.035f;   // slots appear one after another
             if (age < 0) continue;
             int drop = (int) (Math.max(0, 1 - age / 0.15f) * 5);
             Row row = rows.get(i);
-            int inRow = Math.min(PER_ROW, rows.size() - i / PER_ROW * PER_ROW);
-            int x = (width - inRow * cell) / 2 + (i % PER_ROW) * cell;   // centre short rows
-            int y = HEADER + (i / PER_ROW) * cellHeight + drop;
+            int inRow = Math.min(perRow, rows.size() - i / perRow * perRow);
+            int x = (width - inRow * cell) / 2 + (i % perRow) * cell;   // centre short rows
+            int y = HEADER + (i / perRow) * cellHeight + drop;
             int slot = x + cell / 2 - 10;
 
             // Rarer drops get brighter colours, and the rarest ones pulse
@@ -212,10 +234,14 @@ public class VaultOdds implements ClientModInitializer {
             String percent = row.chance() < 0.1
                     ? String.format("%.1f%%", row.chance() * 100)
                     : String.format("%.0f%%", row.chance() * 100);
-            g.text(font, percent, x + (cell - font.width(percent)) / 2, y + 22, rarity, !light);
+            centred(g, font, percent, x + cell / 2, y + 22, cell, rarity, !light);
             if (named) {
-                String name = font.plainSubstrByWidth(stack.getHoverName().getString(), cell - 2);
-                g.text(font, name, x + (cell - font.width(name)) / 2, y + 32, ink, !light);
+                int line = y + 32;
+                if (row.action() != null) {
+                    centred(g, font, row.action(), x + cell / 2, line, cell, rarity, !light);
+                    line += 10;
+                }
+                centred(g, font, stack.getHoverName().getString(), x + cell / 2, line, cell - 2, ink, !light);
             }
         }
 
@@ -225,6 +251,22 @@ public class VaultOdds implements ClientModInitializer {
             if (shine >= 2 && shine < width - 10) g.fill(shine, 2, shine + 6, height - 2, 0x28FFFFFF);
         }
         if (Config.decorations) theme.decorate(g, width, height);
+        if (Config.decorations) {
+            // The mob's own things, shaking in the top corners
+            String[] props = Theme.props(mob);
+            for (int i = 0; i < 2 && props.length > 0; i++) {
+                ItemStack prop = new ItemStack(BuiltInRegistries.ITEM.getValue(
+                        Identifier.parse("minecraft:" + props[i % props.length])));
+                if (prop.isEmpty()) continue;
+                float shake = Config.animations ? (float) Math.sin(now / 90_000_000.0 + i * 2) * 0.22f : 0;
+                g.pose().pushMatrix();
+                g.pose().translate(i == 0 ? -10 : width + 10, -8);
+                g.pose().rotate((i == 0 ? -0.35f : 0.35f) + shake);
+                g.pose().scale(1.15f, 1.15f);
+                g.item(prop, -8, -8);
+                g.pose().popMatrix();
+            }
+        }
         if (Config.egg && !icon.isEmpty()) {
             int x = width / 2 - 11, y = height + 11;   // fully below the panel
             g.fill(width / 2 - 1, height + 3, width / 2 + 1, height + 5, accent);
@@ -237,6 +279,36 @@ public class VaultOdds implements ClientModInitializer {
         }
     }
 
+    /** Adds the bold and italic choices from settings. */
+    private static String style(String text) {
+        return (Config.bold ? "\u00a7l" : "") + (Config.italic ? "\u00a7o" : "") + text;
+    }
+
+    private static void centred(GuiGraphicsExtractor g, Font font, String text, int middle, int y,
+                                int room, int colour, boolean shadow) {
+        while (text.length() > 1 && font.width(style(text)) > room) text = text.substring(0, text.length() - 1);
+        String styled = style(text);
+        g.text(font, styled, middle - font.width(styled) / 2, y, colour, shadow);
+    }
+
+    private static String capital(String word) {
+        return Character.toUpperCase(word.charAt(0)) + word.substring(1);
+    }
+
+    private List<Row> trades(String job, String type) {
+        return cache.computeIfAbsent("trades/" + job + "/" + type, id -> {
+            try {
+                return Trades.of(job, type).stream()
+                        .map(o -> new Row(o.item(), o.chance(), o.buys() ? "Buys" : "Sells"))
+                        .sorted((a, b) -> Double.compare(b.chance(), a.chance()))
+                        .toList();
+            } catch (Exception e) {
+                System.err.println("[Dropglass] " + id + ": " + e);
+                return List.of();
+            }
+        });
+    }
+
     private static int darker(int rgb) {
         return (rgb >> 1) & 0x7F7F7F;
     }
@@ -247,13 +319,13 @@ public class VaultOdds implements ClientModInitializer {
             try {
                 LootOdds odds = new LootOdds();
                 List<Row> rows = odds.of(id).entrySet().stream()
-                        .map(e -> new Row(e.getKey(), e.getValue()))
+                        .map(e -> new Row(e.getKey(), e.getValue(), null))
                         .sorted((a, b) -> Double.compare(b.chance(), a.chance()))
                         .toList();
                 if (block && (odds.unsure || rows.stream().allMatch(r -> r.chance() > 0.999))) return List.of();
                 return rows;
             } catch (Exception e) {
-                System.err.println("[Vault Odds] " + id + ": " + e);
+                System.err.println("[Dropglass] " + id + ": " + e);
                 return List.of();
             }
         });

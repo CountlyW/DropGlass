@@ -56,12 +56,67 @@ record Theme(int back, int accent, int extra, String motif) {
             creaking:181412:6A5A50:FF8820:vines sulfur_cube:2A2804:D8D030:FFF880:drip
             zombie_nautilus:14241C:5A8A6A:E8A0A0:bubbles illusioner:101C30:3A5A98:C8D0F0:stars
             giant:14301C:4C8A3C:2FB5B5:spots
+            armorer:202428:B8C0C8:E88830:flames butcher:2C1010:C05048:F0E0D8:spots
+            cartographer:2A2414:D8C890:4878A8:stars cleric:241030:9048B0:F0D060:stars
+            farmer:221C0A:C8A030:D83828:grass fisherman:0A2030:4890C0:B8E0F0:bubbles
+            fletcher:1C2012:8A9A50:F0F0E8:feathers leatherworker:2A180C:A86830:E8C898:stripes
+            librarian:1A1020:B03838:F0E8D0:stars mason:222222:A0A0A0:C06048:spots
+            shepherd:E8E4DC:B8B0A0:FFFFFF:wool toolsmith:1C1C20:8898A8:F0B030:flames
+            weaponsmith:181416:989098:F06020:flames
             """;
         for (String entry : list.trim().split("\\s+")) {
             String[] p = entry.split(":");
             ALL.put(p[0], new Theme(Integer.parseInt(p[1], 16), Integer.parseInt(p[2], 16),
                     Integer.parseInt(p[3], 16), p[4]));
         }
+    }
+
+    private static final Map<String, String[]> PROPS = new HashMap<>();
+
+    static {
+        String list = """
+            creeper=gunpowder,tnt iron_golem=poppy,iron_ingot copper_golem=copper_ingot,lightning_rod
+            snow_golem=snowball,carved_pumpkin zombie=rotten_flesh,iron_shovel husk=sand,rotten_flesh
+            drowned=trident,nautilus_shell zombie_villager=rotten_flesh,emerald skeleton=bow,arrow
+            stray=bow,tipped_arrow bogged=bow,red_mushroom parched=bow,sand wither_skeleton=stone_sword,coal
+            wither=nether_star,wither_skeleton_skull spider=string,spider_eye cave_spider=cobweb,spider_eye
+            enderman=ender_pearl,grass_block endermite=ender_pearl ender_dragon=dragon_head,dragon_breath
+            shulker=shulker_shell,shulker_box phantom=phantom_membrane,elytra blaze=blaze_rod,blaze_powder
+            ghast=ghast_tear,fire_charge happy_ghast=snowball,lead magma_cube=magma_cream
+            strider=warped_fungus_on_a_stick,saddle piglin=golden_sword,gold_ingot
+            zombified_piglin=golden_sword,gold_nugget hoglin=crimson_fungus,porkchop zoglin=rotten_flesh
+            slime=slime_ball witch=potion,redstone guardian=prismarine_shard,cod
+            elder_guardian=prismarine_crystals,wet_sponge squid=ink_sac glow_squid=glow_ink_sac
+            cod=cod,bone_meal salmon=salmon,bone_meal tropical_fish=tropical_fish pufferfish=pufferfish
+            dolphin=cod,heart_of_the_sea turtle=seagrass,turtle_scute axolotl=tropical_fish_bucket
+            frog=slime_ball,lily_pad tadpole=water_bucket nautilus=nautilus_shell cow=wheat,milk_bucket
+            mooshroom=red_mushroom,mushroom_stew pig=carrot,porkchop sheep=shears,wheat chicken=egg,feather
+            rabbit=carrot,rabbit_foot goat=goat_horn,wheat horse=golden_apple,saddle donkey=chest,golden_carrot
+            mule=chest,hay_block skeleton_horse=bone,saddle zombie_horse=rotten_flesh,saddle
+            camel=cactus,saddle camel_husk=cactus,sand llama=hay_block,white_carpet
+            trader_llama=lead,blue_carpet cat=string,cod ocelot=cod,salmon wolf=bone,beef
+            fox=sweet_berries,feather panda=bamboo,cake polar_bear=salmon,cod bee=honeycomb,dandelion
+            parrot=cookie,wheat_seeds bat=glow_berries armadillo=armadillo_scute,spider_eye
+            sniffer=torchflower_seeds,pitcher_pod allay=amethyst_shard,note_block
+            wandering_trader=emerald,lead pillager=crossbow,arrow vindicator=iron_axe,iron_axe
+            evoker=totem_of_undying,emerald ravager=saddle vex=iron_sword silverfish=stone,iron_ingot
+            warden=sculk_catalyst,echo_shard breeze=breeze_rod,wind_charge creaking=resin_clump,pale_oak_log
+            sulfur_cube=slime_ball zombie_nautilus=nautilus_shell,rotten_flesh illusioner=bow,arrow
+            giant=rotten_flesh armorer=iron_chestplate,blast_furnace butcher=iron_axe,porkchop
+            cartographer=filled_map,compass cleric=brewing_stand,rotten_flesh farmer=iron_hoe,wheat
+            fisherman=fishing_rod,cod fletcher=bow,arrow leatherworker=leather,leather_chestplate
+            librarian=book,lectern mason=brick,stonecutter shepherd=shears,white_wool
+            toolsmith=iron_pickaxe,smithing_table weaponsmith=iron_sword,grindstone vault=trial_key
+            ominous_vault=ominous_trial_key,heavy_core
+            """;
+        for (String entry : list.trim().split("\\s+")) {
+            String[] p = entry.split("=");
+            PROPS.put(p[0], p[1].split(","));
+        }
+    }
+
+    static String[] props(String path) {
+        return PROPS.getOrDefault(path, new String[0]);
     }
 
     static Theme of(String path) {
@@ -71,6 +126,11 @@ record Theme(int back, int accent, int extra, String motif) {
         if (path.contains("leaves")) return new Theme(0x0E1C0A, 0x7CB342, 0xD83030, "vines");
         if (path.contains("gravel")) return new Theme(0x242222, 0x8A8480, 0x55504C, "spots");
         return ALL.getOrDefault(path, new Theme(0x1C1A18, 0x9A8A70, 0xC8B890, "spots"));
+    }
+
+    /** Decorations hold still when animations are off. */
+    private static long clock() {
+        return Config.animations ? System.nanoTime() : 0;
     }
 
     boolean light() {
@@ -109,7 +169,7 @@ record Theme(int back, int accent, int extra, String motif) {
             }
             case "flames" -> {
                 for (int x = 2; x < w - 4; x += 8) {
-                    int tall = 3 + (int) ((System.nanoTime() / 120_000_000 + x * 7) % 5);
+                    int tall = 3 + (int) ((clock() / 120_000_000 + x * 7) % 5);
                     box(g, x, h - 1, 5, 2, accent);
                     box(g, x + 1, h + 1, 3, tall, accent);
                     box(g, x + 2, h + 1, 1, tall + 2, extra);
@@ -117,7 +177,7 @@ record Theme(int back, int accent, int extra, String motif) {
             }
             case "bubbles" -> {
                 for (int i = 0; i < 5; i++) {
-                    int rise = (int) ((System.nanoTime() / 80_000_000 + i * 13) % Math.max(1, h));
+                    int rise = (int) ((clock() / 80_000_000 + i * 13) % Math.max(1, h));
                     int x = i % 2 == 0 ? -7 : w + 2;
                     box(g, x + 1, h - rise, 3, 1, extra);
                     box(g, x + 1, h - rise + 4, 3, 1, extra);
@@ -136,7 +196,7 @@ record Theme(int back, int accent, int extra, String motif) {
             }
             case "stars" -> {
                 for (int i = 0; i < 8; i++) {
-                    if ((System.nanoTime() / 250_000_000 + i) % 4 == 0) continue;
+                    if ((clock() / 250_000_000 + i) % 4 == 0) continue;
                     int x = i % 2 == 0 ? -5 : w + 4, y = i * h / 8 + 3;
                     box(g, x - 2, y, 5, 1, extra);
                     box(g, x, y - 2, 1, 5, extra);
@@ -173,7 +233,7 @@ record Theme(int back, int accent, int extra, String motif) {
             }
             case "feathers" -> {
                 for (int i = 0; i < 6; i++) {
-                    int fall = (int) ((System.nanoTime() / 90_000_000 + i * 17) % (h + 1));
+                    int fall = (int) ((clock() / 90_000_000 + i * 17) % (h + 1));
                     int x = (i % 2 == 0 ? -9 : w + 4) + (fall / 6) % 3;
                     for (int k = 0; k < 4; k++) box(g, x + k, fall - k, 2, 2, extra);
                 }
@@ -204,14 +264,14 @@ record Theme(int back, int accent, int extra, String motif) {
             }
             case "snow" -> {
                 for (int i = 0; i < 10; i++) {
-                    int fall = (int) ((System.nanoTime() / 100_000_000 + i * 11) % (h + 1));
+                    int fall = (int) ((clock() / 100_000_000 + i * 11) % (h + 1));
                     box(g, i % 2 == 0 ? -4 - i % 3 * 3 : w + 2 + i % 3 * 3, fall, 2, 2, 0xFFFFFF);
                 }
                 for (int x = 0; x < w; x += 7) box(g, x, -3, 7, 2 + x % 2, 0xF4FAFF);
             }
             case "hearts" -> {
                 for (int i = 0; i < 4; i++) {
-                    int rise = (int) ((System.nanoTime() / 110_000_000 + i * 19) % (h + 1));
+                    int rise = (int) ((clock() / 110_000_000 + i * 19) % (h + 1));
                     int x = i % 2 == 0 ? -10 : w + 4, y = h - rise;
                     box(g, x, y, 3, 3, extra);
                     box(g, x + 4, y, 3, 3, extra);
@@ -225,7 +285,7 @@ record Theme(int back, int accent, int extra, String motif) {
                     box(g, x, h + 5 - tall, 4, tall, accent);
                 }
                 for (int i = 0; i < 8; i++) {
-                    int drift = (int) ((System.nanoTime() / 40_000_000 + i * 29) % (w + 1));
+                    int drift = (int) ((clock() / 40_000_000 + i * 29) % (w + 1));
                     box(g, drift, -3 - i % 3 * 2, 2, 1, extra);
                 }
             }
